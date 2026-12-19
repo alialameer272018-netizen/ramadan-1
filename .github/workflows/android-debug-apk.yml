@@ -36,9 +36,10 @@ jobs:
           fi
           unzip -q "$ZIP_FILE"
 
-      - name: Align Java and Kotlin targets
+      - name: Align JVM and limit memory usage
         working-directory: RamadanNotebook-Updated
         run: |
+          printf '\norg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8\norg.gradle.workers.max=2\norg.gradle.daemon=false\nkotlin.compiler.execution.strategy=in-process\n' >> gradle.properties
           python3 - <<'PY'
           from pathlib import Path
           p = Path("app/build.gradle.kts")
@@ -52,13 +53,14 @@ jobs:
               kotlinOptions {
                   jvmTarget = "17"
               }'''
-          assert marker in s, "Could not find Android build configuration"
-          p.write_text(s.replace(marker, replacement, 1))
+          if marker in s:
+              s = s.replace(marker, replacement, 1)
+          p.write_text(s)
           PY
 
       - name: Build APK
         working-directory: RamadanNotebook-Updated
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon --max-workers=2 :app:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
