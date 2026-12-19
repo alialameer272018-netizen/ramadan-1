@@ -35,7 +35,26 @@ jobs:
             exit 1
           fi
           unzip -q "$ZIP_FILE"
-          echo "Extracted: $ZIP_FILE"
+
+      - name: Align Java and Kotlin targets
+        working-directory: RamadanNotebook-Updated
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle.kts")
+          s = p.read_text()
+          marker = '    buildFeatures { compose = true }'
+          replacement = marker + '''
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }'''
+          assert marker in s, "Could not find Android build configuration"
+          p.write_text(s.replace(marker, replacement, 1))
+          PY
 
       - name: Build APK
         working-directory: RamadanNotebook-Updated
