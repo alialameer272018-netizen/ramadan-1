@@ -27,8 +27,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project
-        run: unzip -q RamadanNotebook-GitHub-Build-Ready.zip
+      - name: Find and extract project
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Project ZIP file not found"
+            exit 1
+          fi
+          unzip -q "$ZIP_FILE"
+          echo "Extracted: $ZIP_FILE"
 
       - name: Build APK
         working-directory: RamadanNotebook-Updated
